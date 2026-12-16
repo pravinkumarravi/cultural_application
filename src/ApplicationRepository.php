@@ -84,6 +84,7 @@ final class ApplicationRepository
             'closed_message' => (string) ($row['closed_message'] ?: 'Online applications are currently closed.'),
             'site_title' => (string) ($row['site_title'] ?? INSTITUTE_NAME),
             'site_subtitle' => (string) ($row['site_subtitle'] ?? PORTAL_SUBTITLE),
+            'site_font' => (string) ($row['site_font'] ?? 'system-ui'),
             'app_no_prefix' => (string) ($row['app_no_prefix'] ?? 'ICF-CUL-2027-'),
             'app_no_padding' => (int) ($row['app_no_padding'] ?? 4),
             'app_no_next_seq' => (int) ($row['app_no_next_seq'] ?? 1),
@@ -117,10 +118,14 @@ final class ApplicationRepository
         ]);
     }
 
-    public function updatePortalBranding(string $siteTitle, string $siteSubtitle, string $updatedBy): void
+    public function updatePortalBranding(string $siteTitle, string $siteSubtitle, string $siteFont, string $updatedBy): void
     {
         $title = clean_input($siteTitle);
         $subtitle = clean_input($siteSubtitle);
+        $font = clean_input($siteFont);
+        if (!isset(PORTAL_FONT_PRESETS[$font])) {
+            $font = 'system-ui';
+        }
         if ($title === '' || $subtitle === '') {
             throw new InvalidArgumentException('Portal Title and Subtitle cannot be empty.');
         }
@@ -129,12 +134,14 @@ final class ApplicationRepository
             "UPDATE application_settings
              SET site_title = :title,
                  site_subtitle = :subtitle,
+                 site_font = :font,
                  updated_by = :updated_by
              WHERE setting_key = 'application_window'"
         );
         $stmt->execute([
             ':title' => $title,
             ':subtitle' => $subtitle,
+            ':font' => $font,
             ':updated_by' => clean_input($updatedBy),
         ]);
     }

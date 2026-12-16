@@ -13,7 +13,9 @@ $adminUser = AdminAuth::user();
     <title><?= e($adminPageTitle) ?> &mdash; <?= e(INSTITUTE_NAME) ?></title>
     <link rel="stylesheet" href="../assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="../assets/css/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="../assets/css/google-fonts.css">
     <link rel="stylesheet" href="../assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/../assets/css/custom.css') ?: 1 ?>">
+    <style>body { font-family: <?= portal_branding()['font_css'] ?> !important; }</style>
 </head>
 <body>
 <div class="admin-shell">
@@ -36,6 +38,12 @@ $adminUser = AdminAuth::user();
         </a>
         <a href="settings.php" class="admin-nav-link <?= $adminActiveNav === 'settings' ? 'active' : '' ?>">
             <i class="bi bi-clock-history"></i> App Window
+        </a>
+        <a href="series.php" class="admin-nav-link <?= $adminActiveNav === 'series' ? 'active' : '' ?>">
+            <i class="bi bi-hash"></i> App No Series
+        </a>
+        <a href="branding.php" class="admin-nav-link <?= $adminActiveNav === 'branding' ? 'active' : '' ?>">
+            <i class="bi bi-fonts"></i> Branding &amp; Font
         </a>
         <a href="faqs.php" class="admin-nav-link <?= $adminActiveNav === 'faqs' ? 'active' : '' ?>">
             <i class="bi bi-question-circle"></i> FAQs

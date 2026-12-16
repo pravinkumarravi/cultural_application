@@ -31,7 +31,9 @@ try {
     <title>Select Discipline &mdash; <?= e(portal_branding()['title']) ?></title>
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="assets/css/google-fonts.css">
     <link rel="stylesheet" href="assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/assets/css/custom.css') ?: 1 ?>">
+    <style>body { font-family: <?= portal_branding()['font_css'] ?> !important; }</style>
 </head>
 <body>
     <header class="icf-header text-white py-3 shadow-sm">
@@ -91,7 +93,7 @@ try {
                                     <input type="hidden" name="action" value="select_discipline">
                                     <input type="hidden" name="discipline_id" value="<?= (int) $d['id'] ?>">
                                     <button type="submit" class="btn btn-sm btn-icf w-100 fw-semibold">
-                                        Apply &rarr;
+                                        Apply <i class="bi bi-chevron-right ms-1"></i>
                                     </button>
                                 </form>
                             </div>
@@ -102,7 +104,7 @@ try {
         <?php endif; ?>
 
         <div class="text-center mt-4">
-            <a href="index.php" class="btn btn-sm btn-outline-secondary">&larr; Back to Home</a>
+            <a href="index.php" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left me-1"></i>Back to Home</a>
         </div>
     </main>
 

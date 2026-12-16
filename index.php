@@ -107,7 +107,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
     <title>Online Application &mdash; <?= e(portal_branding()['title']) ?></title>
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="assets/css/google-fonts.css">
     <link rel="stylesheet" href="assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/assets/css/custom.css') ?: 1 ?>">
+    <style>body { font-family: <?= portal_branding()['font_css'] ?> !important; }</style>
 </head>
 <body>
     <!-- Official Indian Railways / ICF Chennai Header -->
@@ -631,7 +633,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                     </div>
                 </div>
                 <div class="card-footer bg-white d-flex justify-content-end py-3">
-                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Next &rarr;</button>
+                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Next <i class="bi bi-chevron-right ms-1"></i></button>
                 </div>
             </div>
 
@@ -684,8 +686,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                     </div>
                 </div>
                 <div class="card-footer bg-white d-flex justify-content-between py-3">
-                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()">&larr; Previous</button>
-                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Next &rarr;</button>
+                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()"><i class="bi bi-chevron-left me-1"></i>Previous</button>
+                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Next <i class="bi bi-chevron-right ms-1"></i></button>
                 </div>
             </div>
 
@@ -1019,8 +1021,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                     </div>
                 </div>
                 <div class="card-footer bg-white d-flex justify-content-between py-3">
-                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()">&larr; Previous</button>
-                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Next &rarr;</button>
+                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()"><i class="bi bi-chevron-left me-1"></i>Previous</button>
+                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Next <i class="bi bi-chevron-right ms-1"></i></button>
                 </div>
             </div>
 
@@ -1060,8 +1062,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                     </div>
                 </div>
                 <div class="card-footer bg-white d-flex justify-content-between py-3">
-                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()">&larr; Previous</button>
-                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Next &rarr;</button>
+                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()"><i class="bi bi-chevron-left me-1"></i>Previous</button>
+                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Next <i class="bi bi-chevron-right ms-1"></i></button>
                 </div>
             </div>
 
@@ -1157,8 +1159,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                     </div>
                 </div>
                 <div class="card-footer bg-white d-flex justify-content-between py-3">
-                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()">&larr; Previous</button>
-                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Preview &amp; Confirm &rarr;</button>
+                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()"><i class="bi bi-chevron-left me-1"></i>Previous</button>
+                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Preview &amp; Confirm <i class="bi bi-chevron-right ms-1"></i></button>
                 </div>
             </div>
 
@@ -1395,8 +1397,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                     </div>
                 </div>
                 <div class="card-footer bg-white d-flex justify-content-between py-3">
-                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()">&larr; Back to Edit</button>
-                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Proceed to OTP &rarr;</button>
+                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()"><i class="bi bi-chevron-left me-1"></i>Back to Edit</button>
+                    <button type="button" class="btn btn-icf px-4" @click="nextStep()">Proceed to OTP <i class="bi bi-chevron-right ms-1"></i></button>
                 </div>
             </div>
 
@@ -1459,7 +1461,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                     </div>
                 </div>
                 <div class="card-footer bg-white d-flex justify-content-start py-3">
-                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()">&larr; Previous</button>
+                    <button type="button" class="btn btn-outline-secondary px-4" @click="prevStep()"><i class="bi bi-chevron-left me-1"></i>Previous</button>
                 </div>
             </div>
         </form>

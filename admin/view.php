@@ -52,7 +52,7 @@ require __DIR__ . '/_layout_top.php';
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-    <a href="index.php" class="btn btn-sm btn-outline-secondary">&larr; Back to Applications</a>
+    <a href="index.php" class="btn btn-sm btn-outline-secondary"><i class="bi bi-chevron-left me-1"></i>Back to Applications</a>
     <button type="button" onclick="window.print()" class="btn btn-sm btn-icf">
         <i class="bi bi-printer"></i> Print Application
     </button>

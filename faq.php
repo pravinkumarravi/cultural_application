@@ -20,7 +20,9 @@ try {
     <title>FAQ &amp; Instructions &mdash; <?= e(portal_branding()['title']) ?></title>
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="assets/css/google-fonts.css">
     <link rel="stylesheet" href="assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/assets/css/custom.css') ?: 1 ?>">
+    <style>body { font-family: <?= portal_branding()['font_css'] ?> !important; }</style>
 </head>
 <body>
     <header class="icf-header text-white py-3 shadow-sm">

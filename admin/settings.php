@@ -18,48 +18,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Csrf::verify(Csrf::extractFromRequest())) {
         $error = 'Security token mismatch. Please refresh and try again.';
     } else {
-        $action = $_POST['action'] ?? 'window';
         $updatedBy = AdminAuth::user()['username'] ?? 'superadmin';
+        $openDate = clean_input($_POST['open_date'] ?? '');
+        $openTime = clean_input($_POST['open_time'] ?? '');
+        $closeDate = clean_input($_POST['close_date'] ?? '');
+        $closeTime = clean_input($_POST['close_time'] ?? '');
+        $closedMessage = clean_input($_POST['closed_message'] ?? '');
 
-        if ($action === 'branding') {
-            $siteTitle = clean_input($_POST['site_title'] ?? '');
-            $siteSubtitle = clean_input($_POST['site_subtitle'] ?? '');
-            try {
-                $appRepo->updatePortalBranding($siteTitle, $siteSubtitle, $updatedBy);
-                $message = 'Portal Title & Subtitle updated successfully.';
-            } catch (Throwable $e) {
-                $error = $e->getMessage();
-            }
-        } elseif ($action === 'series') {
-            $prefix = clean_input($_POST['app_no_prefix'] ?? '');
-            $padding = (int) ($_POST['app_no_padding'] ?? 4);
-            $nextSeq = (int) ($_POST['app_no_next_seq'] ?? 1);
-            try {
-                $appRepo->updateApplicationSeries($prefix, $padding, $nextSeq, $updatedBy);
-                $message = 'Application Number Series updated successfully.';
-            } catch (Throwable $e) {
-                $error = $e->getMessage();
-            }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $openDate) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $closeDate)) {
+            $error = 'Please enter valid Opening and Closing dates (YYYY-MM-DD).';
+        } elseif (!preg_match('/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/', $openTime) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/', $closeTime)) {
+            $error = 'Time must be in 24-hour format HH:MM (00:00 to 23:59).';
         } else {
-            $openDate = clean_input($_POST['open_date'] ?? '');
-            $openTime = clean_input($_POST['open_time'] ?? '');
-            $closeDate = clean_input($_POST['close_date'] ?? '');
-            $closeTime = clean_input($_POST['close_time'] ?? '');
-            $closedMessage = clean_input($_POST['closed_message'] ?? '');
-
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $openDate) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $closeDate)) {
-                $error = 'Please enter valid Opening and Closing dates (YYYY-MM-DD).';
-            } elseif (!preg_match('/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/', $openTime) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/', $closeTime)) {
-                $error = 'Time must be in 24-hour format HH:MM (00:00 to 23:59).';
-            } else {
-                $openAt = $openDate . ' ' . (strlen($openTime) === 5 ? $openTime . ':00' : $openTime);
-                $closeAt = $closeDate . ' ' . (strlen($closeTime) === 5 ? $closeTime . ':59' : $closeTime);
-                try {
-                    $appRepo->updateApplicationWindow($openAt, $closeAt, $closedMessage, $updatedBy);
-                    $message = 'Application window timings updated successfully.';
-                } catch (Throwable $e) {
-                    $error = $e->getMessage();
-                }
+            $openAt = $openDate . ' ' . (strlen($openTime) === 5 ? $openTime . ':00' : $openTime);
+            $closeAt = $closeDate . ' ' . (strlen($closeTime) === 5 ? $closeTime . ':59' : $closeTime);
+            try {
+                $appRepo->updateApplicationWindow($openAt, $closeAt, $closedMessage, $updatedBy);
+                $message = 'Application window timings updated successfully.';
+            } catch (Throwable $e) {
+                $error = $e->getMessage();
             }
         }
     }
@@ -90,75 +67,6 @@ require __DIR__ . '/_layout_top.php';
 <?php endif; ?>
 
 <div class="row g-4">
-    <!-- Portal Title & Subtitle -->
-    <div class="col-12">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-navy text-white py-3 fw-bold">
-                Portal Title &amp; Subtitle
-            </div>
-            <div class="card-body p-4">
-                <form method="post" action="settings.php" class="row g-3">
-                    <?= Csrf::inputField() ?>
-                    <input type="hidden" name="action" value="branding">
-                    <div class="col-md-5">
-                        <label class="form-label small fw-semibold required-star">Portal Title (Header)</label>
-                        <input type="text" class="form-control" name="site_title"
-                               value="<?= e($window['site_title'] ?? INSTITUTE_NAME) ?>" required>
-                    </div>
-                    <div class="col-md-7">
-                        <label class="form-label small fw-semibold required-star">Portal Subtitle</label>
-                        <input type="text" class="form-control" name="site_subtitle"
-                               value="<?= e($window['site_subtitle'] ?? PORTAL_SUBTITLE) ?>" required>
-                    </div>
-                    <div class="col-12">
-                        <button type="submit" class="btn btn-icf px-4 fw-semibold">Save Title &amp; Subtitle</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Application Number Series -->
-    <div class="col-12">
-        <div class="card border-0 shadow-sm"
-             x-data="{
-                 prefix: '<?= e($window['app_no_prefix'] ?? 'ICF-CUL-2027-') ?>',
-                 padding: <?= (int) ($window['app_no_padding'] ?? 4) ?>,
-                 seq: <?= (int) ($window['app_no_next_seq'] ?? 1) ?>,
-                 get preview() {
-                     const p = Math.max(2, Math.min(8, parseInt(this.padding || 4, 10)));
-                     const s = Math.max(1, parseInt(this.seq || 1, 10));
-                     return (this.prefix || '') + String(s).padStart(p, '0');
-                 }
-             }">
-            <div class="card-header bg-navy text-white py-3 d-flex justify-content-between align-items-center">
-                <span class="fw-bold">Application Number Series</span>
-                <span class="badge bg-light text-navy fs-6">Next: <span x-text="preview"></span></span>
-            </div>
-            <div class="card-body p-4">
-                <form method="post" action="settings.php" class="row g-3 align-items-end">
-                    <?= Csrf::inputField() ?>
-                    <input type="hidden" name="action" value="series">
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold required-star">Prefix</label>
-                        <input type="text" class="form-control" name="app_no_prefix" x-model="prefix" required placeholder="ICF-CUL-2027-">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-semibold required-star">Number Padding (2-8)</label>
-                        <input type="number" class="form-control" name="app_no_padding" min="2" max="8" x-model="padding" required>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-semibold required-star">Next Sequence No</label>
-                        <input type="number" class="form-control" name="app_no_next_seq" min="1" x-model="seq" required>
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-icf w-100 fw-semibold">Save Series</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
     <div class="col-lg-7">
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-navy text-white py-3 d-flex justify-content-between align-items-center">
@@ -170,7 +78,6 @@ require __DIR__ . '/_layout_top.php';
             <div class="card-body p-4">
                 <form method="post" action="settings.php" class="row g-3">
                     <?= Csrf::inputField() ?>
-                    <input type="hidden" name="action" value="window">
 
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold required-star">Opening Date</label>
