@@ -34,7 +34,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'selec
 $mode = (string) ($_GET['mode'] ?? '');
 $selectedDiscipline = null;
 $activeDisciplineTitles = [];
-if ($mode === 'apply') {
+$appWindow = ['is_open' => true, 'status_label' => 'Open', 'open_at' => '', 'close_at' => '', 'closed_message' => 'Online applications are currently closed.'];
+try {
+    $pdo = Database::getConnection();
+    $appWindow = (new ApplicationRepository($pdo))->getApplicationWindow();
+} catch (Throwable) {
+    // Fallback to open if DB unreachable
+}
+
+if ($mode === 'apply' && $appWindow['is_open']) {
     try {
         $discRepo = new DisciplineRepository(Database::getConnection());
         $discId = (int) ($_SESSION['selected_discipline_id'] ?? 0);
@@ -48,7 +56,7 @@ if ($mode === 'apply') {
         header('Location: disciplines.php');
         exit;
     }
-} else {
+} elseif ($mode !== 'apply') {
     try {
         $discRepo = new DisciplineRepository(Database::getConnection());
         $activeDisciplineTitles = array_column($discRepo->getActive(), 'title');
@@ -96,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Application &mdash; <?= e(INSTITUTE_NAME) ?></title>
+    <title>Online Application &mdash; <?= e(portal_branding()['title']) ?></title>
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap-icons.min.css">
     <link rel="stylesheet" href="assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/assets/css/custom.css') ?: 1 ?>">
@@ -108,8 +116,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
             <div class="d-flex align-items-center gap-3">
                 <img src="assets/img/indian-railways-logo.png" alt="Indian Railways / ICF Chennai Logo" class="icf-logo">
                 <div>
-                    <h1 class="h5 mb-1 fw-bold"><?= e(INSTITUTE_NAME) ?></h1>
-                    <p class="mb-0 small opacity-90"><em><?= e(PORTAL_SUBTITLE) ?></em></p>
+                    <h1 class="h5 mb-1 fw-bold"><?= e(portal_branding()['title']) ?></h1>
+                    <p class="mb-0 small opacity-90"><em><?= e(portal_branding()['subtitle']) ?></em></p>
                 </div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -136,18 +144,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
     <main class="container my-4 my-md-5 pb-5">
         <div class="row justify-content-center">
             <div class="col-lg-9">
-                <div class="card shadow-sm border-0 border-top border-4 border-success" x-data="{ declared: false }">
+                <div class="card shadow-sm border-0 border-top border-4 <?= $appWindow['is_open'] ? 'border-success' : 'border-danger' ?>" x-data="{ declared: false }">
                     <div class="card-body p-4 p-md-5">
                         <div class="text-center mb-4">
-                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2 mb-3 fw-semibold">
-                                <i class="bi bi-check-circle-fill me-1"></i> Online Application Open [2026 - 2027]
+                            <span class="badge <?= $appWindow['is_open'] ? 'bg-success-subtle text-success border-success-subtle' : 'bg-danger-subtle text-danger border-danger-subtle' ?> border rounded-pill px-3 py-2 mb-3 fw-semibold">
+                                <i class="bi <?= $appWindow['is_open'] ? 'bi-check-circle-fill' : 'bi-x-circle-fill' ?> me-1"></i>
+                                Online Application <?= e($appWindow['status_label']) ?> [2026 - 2027]
                             </span>
-                            <h2 class="h4 fw-bold text-navy mb-2"><?= e(PORTAL_SUBTITLE) ?></h2>
+                            <h2 class="h4 fw-bold text-navy mb-2"><?= e(portal_branding()['subtitle']) ?></h2>
                             <p class="small text-muted mb-0">
                                 Please read the Notification, Age Limit, Annexures, and How to Apply instructions carefully before applying online.
                             </p>
                         </div>
 
+                        <?php if (!empty($appWindow['open_at']) && !empty($appWindow['close_at'])): ?>
+                            <div class="border rounded-3 bg-light p-3 mb-4 text-center small">
+                                <div class="row g-2">
+                                    <div class="col-sm-6">
+                                        <span class="text-muted">Opening (24h):</span>
+                                        <strong class="text-navy"><?= e(date('d-m-Y H:i', strtotime($appWindow['open_at']))) ?> hrs</strong>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <span class="text-muted">Closing (24h):</span>
+                                        <strong class="text-danger"><?= e(date('d-m-Y H:i', strtotime($appWindow['close_at']))) ?> hrs</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if ($appWindow['is_open']): ?>
                         <!-- Declaration Box -->
                         <div class="border border-warning border-start border-4 rounded-3 bg-warning-subtle p-3 p-md-4 mb-4 text-center">
                             <div class="small fw-bold text-danger mb-3" style="line-height: 1.55;">
@@ -162,9 +187,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                                 </div>
                             </div>
                         </div>
+                        <?php else: ?>
+                        <div class="alert alert-danger text-center small mb-4">
+                            <strong><?= e($appWindow['status_label'] === 'Not Yet Open' ? 'Applications Not Yet Open' : 'Online Application Window Closed') ?></strong>
+                            <div class="mt-1"><?= e($appWindow['closed_message']) ?></div>
+                        </div>
+                        <?php endif; ?>
 
                         <!-- 3-Step Action Cards -->
                         <div class="row g-3 mb-4">
+                            <?php if ($appWindow['is_open']): ?>
                             <div class="col-md-4">
                                 <a href="disciplines.php"
                                    class="btn w-100 h-100 py-3 px-3 d-flex flex-column align-items-center justify-content-center gap-1 fw-semibold"
@@ -176,20 +208,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                                     <small class="fw-normal opacity-75" x-show="declared">Choose discipline &amp; apply</small>
                                 </a>
                             </div>
-                            <div class="col-md-4">
+                            <?php endif; ?>
+                            <div class="<?= $appWindow['is_open'] ? 'col-md-4' : 'col-md-6' ?>">
                                 <a href="payment.php"
                                    class="btn btn-outline-success w-100 h-100 py-3 px-3 d-flex flex-column align-items-center justify-content-center gap-1 fw-semibold">
                                     <i class="bi bi-credit-card fs-5"></i>
-                                    <span>2. Payment Gateway</span>
+                                    <span><?= $appWindow['is_open'] ? '2. ' : '' ?>Payment Gateway</span>
                                     <small class="fw-normal text-muted">Pay examination fee</small>
                                 </a>
                             </div>
-                            <div class="col-md-4">
+                            <div class="<?= $appWindow['is_open'] ? 'col-md-4' : 'col-md-6' ?>">
                                 <button type="button"
                                         class="btn btn-outline-primary w-100 h-100 py-3 px-3 d-flex flex-column align-items-center justify-content-center gap-1 fw-semibold"
                                         data-bs-toggle="modal" data-bs-target="#printLookupModal">
                                     <i class="bi bi-printer fs-5"></i>
-                                    <span>3. Print Application</span>
+                                    <span><?= $appWindow['is_open'] ? '3. ' : '' ?>Print Application</span>
                                     <small class="fw-normal text-muted">View or print submitted form</small>
                                 </button>
                             </div>
@@ -219,6 +252,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
             </div>
         </div>
     </main>
+    <?php elseif (!$appWindow['is_open']): ?>
+    <main class="container my-5 pb-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="card shadow-sm border-0 border-top border-4 border-danger">
+                    <div class="card-body p-4 p-md-5 text-center">
+                        <h2 class="h4 fw-bold text-danger mb-3">
+                            <?= e($appWindow['status_label'] === 'Not Yet Open' ? 'Applications Not Yet Open' : 'Online Application Closed') ?>
+                        </h2>
+                        <p class="text-secondary mb-4"><?= e($appWindow['closed_message']) ?></p>
+                        <?php if (!empty($appWindow['open_at']) && !empty($appWindow['close_at'])): ?>
+                            <div class="border rounded bg-light p-3 small text-muted mb-4">
+                                <div><strong>Opening (24h):</strong> <?= e(date('d-m-Y H:i', strtotime($appWindow['open_at']))) ?> hrs</div>
+                                <div><strong>Closing (24h):</strong> <?= e(date('d-m-Y H:i', strtotime($appWindow['close_at']))) ?> hrs</div>
+                            </div>
+                        <?php endif; ?>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#printLookupModal">
+                                Print Previous Application
+                            </button>
+                            <a href="index.php" class="btn btn-outline-secondary btn-sm">Back to Home</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
     <?php else: ?>
     <main class="container my-4 pb-5"
           x-data="icfApplicationForm({
@@ -239,6 +299,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                         <div class="fw-bold text-navy"><?= e($selectedDiscipline['title']) ?></div>
                         <div class="small text-muted">
                             <?= e($selectedDiscipline['level_label']) ?>
+                            &bull; Age: <strong><?= (int) ($selectedDiscipline['min_age'] ?? 18) ?><?= !empty($selectedDiscipline['max_age']) ? '&ndash;' . (int) $selectedDiscipline['max_age'] : '+' ?> yrs</strong>
+                            (as on <?= e($selectedDiscipline['age_cutoff_date'] ?? '2026-07-01') ?>)
                         </div>
                     </div>
                 </div>
@@ -293,6 +355,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                             <label class="form-label fw-semibold required-star">Date of Birth</label>
                             <input type="date" class="form-control" :class="{ 'is-invalid': errors.dob }" x-model="form.dob" max="<?= e($todayDate) ?>">
                             <div class="invalid-feedback" x-text="errors.dob"></div>
+                            <div class="form-text" style="font-size: 0.72rem;">
+                                Min age: <?= (int) ($selectedDiscipline['min_age'] ?? 18) ?> yrs as on <?= e($selectedDiscipline['age_cutoff_date'] ?? '2026-07-01') ?>
+                            </div>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-semibold required-star">Nationality</label>
@@ -1107,8 +1172,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
                         <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-3">
                             <img src="assets/img/indian-railways-logo.png" alt="ICF Logo" class="print-logo">
                             <div class="text-center">
-                                <div class="fw-bold fs-6"><?= e(INSTITUTE_NAME) ?></div>
-                                <div class="small fw-semibold text-navy"><?= e(PORTAL_SUBTITLE) ?></div>
+                                <div class="fw-bold fs-6"><?= e(portal_branding()['title']) ?></div>
+                                <div class="small fw-semibold text-navy"><?= e(portal_branding()['subtitle']) ?></div>
                                 <div class="small">Discipline: <strong x-text="form.post_applied_for"></strong> | Date: <strong><?= e($todayDate) ?></strong></div>
                             </div>
                             <img src="assets/img/emb.png" alt="Emblem" class="print-logo">
@@ -1403,7 +1468,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'print
 
     <footer class="bg-white border-top py-3 text-center small text-muted">
         <div class="container">
-            &copy; <?= date('Y') ?> <?= e(INSTITUTE_NAME) ?> &mdash; Designed and Developed by Personnel Branch, ICF
+            &copy; <?= date('Y') ?> <?= e(portal_branding()['title']) ?> &mdash; Designed and Developed by Personnel Branch, ICF
         </div>
     </footer>
 

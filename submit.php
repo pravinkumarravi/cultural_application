@@ -54,6 +54,14 @@ foreach ($fieldMap as $input => $col) {
 
 try {
     $pdo = Database::getConnection();
+    $repo = new ApplicationRepository($pdo);
+    $window = $repo->getApplicationWindow();
+    if (!$window['is_open']) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'message' => $window['closed_message']]);
+        exit;
+    }
+
     $discRepo = new DisciplineRepository($pdo);
     $discipline = $discRepo->findActiveByCode(clean_input($postData['post_applied_for'] ?? ''));
 

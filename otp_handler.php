@@ -5,6 +5,7 @@ require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/src/Database.php';
 require_once __DIR__ . '/src/Csrf.php';
 require_once __DIR__ . '/src/OtpService.php';
+require_once __DIR__ . '/src/ApplicationRepository.php';
 
 start_secure_session();
 header('Content-Type: application/json');
@@ -24,6 +25,12 @@ if (!preg_match('/^[6-9]\d{9}$/', $mobile)) {
 
 try {
     $pdo = Database::getConnection();
+    $window = (new ApplicationRepository($pdo))->getApplicationWindow();
+    if (!$window['is_open']) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'message' => $window['closed_message']]);
+        exit;
+    }
     $otp = OtpService::generate($pdo, $mobile);
     echo json_encode([
         'ok' => true,

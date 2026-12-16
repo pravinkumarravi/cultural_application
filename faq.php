@@ -2,13 +2,22 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/src/Database.php';
+require_once __DIR__ . '/src/FaqRepository.php';
+
+$faqs = [];
+try {
+    $faqs = (new FaqRepository(Database::getConnection()))->getActive();
+} catch (Throwable) {
+    $faqs = [];
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FAQ &amp; Instructions &mdash; <?= e(INSTITUTE_NAME) ?></title>
+    <title>FAQ &amp; Instructions &mdash; <?= e(portal_branding()['title']) ?></title>
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap-icons.min.css">
     <link rel="stylesheet" href="assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/assets/css/custom.css') ?: 1 ?>">
@@ -19,8 +28,8 @@ require_once __DIR__ . '/config/config.php';
             <div class="d-flex align-items-center gap-3">
                 <img src="assets/img/indian-railways-logo.png" alt="Indian Railways / ICF Chennai Logo" class="icf-logo">
                 <div>
-                    <h1 class="h5 mb-1 fw-bold"><?= e(INSTITUTE_NAME) ?></h1>
-                    <p class="mb-0 small opacity-90"><em><?= e(PORTAL_SUBTITLE) ?></em></p>
+                    <h1 class="h5 mb-1 fw-bold"><?= e(portal_branding()['title']) ?></h1>
+                    <p class="mb-0 small opacity-90"><em><?= e(portal_branding()['subtitle']) ?></em></p>
                 </div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -40,44 +49,29 @@ require_once __DIR__ . '/config/config.php';
                         <h2 class="h6 mb-0 fw-bold">Frequently Asked Questions &amp; Instructions</h2>
                     </div>
                     <div class="card-body p-4">
-                        <div class="accordion" id="faqAccordion">
-                            <div class="accordion-item" id="notification">
-                                <h2 class="accordion-header">
-                                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
-                                        1. What disciplines are notified for Cultural Quota 2026-2027?
-                                    </button>
-                                </h2>
-                                <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
-                                    <div class="accordion-body">
-                                        <strong>Guitar[Male]</strong> and <strong>Drums[Male]</strong> in Pay Level-2 (Junior Clerk / Technician Grade - III).
+                        <?php if (empty($faqs)): ?>
+                            <div class="text-muted text-center py-3">No FAQs available at this time.</div>
+                        <?php else: ?>
+                            <div class="accordion" id="faqAccordion">
+                                <?php foreach ($faqs as $idx => $faq): ?>
+                                    <?php $collapseId = 'faqItem' . (int) $faq['id']; ?>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header">
+                                            <button class="accordion-button <?= $idx === 0 ? '' : 'collapsed' ?>" type="button"
+                                                    data-bs-toggle="collapse" data-bs-target="#<?= $collapseId ?>">
+                                                <?= e($faq['question']) ?>
+                                            </button>
+                                        </h2>
+                                        <div id="<?= $collapseId ?>" class="accordion-collapse collapse <?= $idx === 0 ? 'show' : '' ?>"
+                                             data-bs-parent="#faqAccordion">
+                                            <div class="accordion-body">
+                                                <?= nl2br(e($faq['answer'])) ?>
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
+                                <?php endforeach; ?>
                             </div>
-                            <div class="accordion-item" id="instructions">
-                                <h2 class="accordion-header">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
-                                        2. What are the file format and size limits for uploads?
-                                    </button>
-                                </h2>
-                                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                    <div class="accordion-body">
-                                        Photograph, Signature, and Thumb Impression must be <strong>JPG/JPEG</strong> (2 KB to 400 KB). Community, Educational, and Supporting Cultural Documents (1–8) must be <strong>PDF</strong> (20 KB to 4 MB).
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="accordion-item">
-                                <h2 class="accordion-header">
-                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
-                                        3. How do I pay the examination fee or print my application?
-                                    </button>
-                                </h2>
-                                <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
-                                    <div class="accordion-body">
-                                        Use your generated Registration Number (e.g. <code>ICF-CUL-2027-0001</code>) and Date of Birth on the <a href="payment.php">Payment Gateway</a> or the <strong>Print Application</strong> modal on the Home page.
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -86,7 +80,7 @@ require_once __DIR__ . '/config/config.php';
 
     <footer class="bg-white border-top py-3 text-center small text-muted">
         <div class="container">
-            &copy; <?= date('Y') ?> <?= e(INSTITUTE_NAME) ?> &mdash; Designed and Developed by Personnel Branch, ICF
+            &copy; <?= date('Y') ?> <?= e(portal_branding()['title']) ?> &mdash; Designed and Developed by Personnel Branch, ICF
         </div>
     </footer>
     <script src="assets/js/bootstrap.bundle.min.js"></script>

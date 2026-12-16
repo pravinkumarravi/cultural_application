@@ -34,6 +34,12 @@ $adminUser = AdminAuth::user();
         <a href="disciplines.php" class="admin-nav-link <?= $adminActiveNav === 'disciplines' ? 'active' : '' ?>">
             <i class="bi bi-music-note-beamed"></i> Disciplines
         </a>
+        <a href="settings.php" class="admin-nav-link <?= $adminActiveNav === 'settings' ? 'active' : '' ?>">
+            <i class="bi bi-clock-history"></i> App Window
+        </a>
+        <a href="faqs.php" class="admin-nav-link <?= $adminActiveNav === 'faqs' ? 'active' : '' ?>">
+            <i class="bi bi-question-circle"></i> FAQs
+        </a>
         <?php endif; ?>
 
         <div class="admin-nav-group">Portal</div>

@@ -19,6 +19,25 @@ final class Validator
             }
         }
 
+        $dobStr = clean_input($data['dob'] ?? '');
+        if ($discipline && $dobStr !== '') {
+            $minAge = (int) ($discipline['min_age'] ?? 18);
+            $maxAge = (int) ($discipline['max_age'] ?? 0);
+            $cutoffStr = clean_input((string) ($discipline['age_cutoff_date'] ?? date('Y-m-d')));
+            try {
+                $dobDt = new DateTimeImmutable($dobStr);
+                $cutoffDt = new DateTimeImmutable($cutoffStr);
+                $ageYears = $dobDt->diff($cutoffDt)->y;
+                if ($dobDt > $cutoffDt || $ageYears < $minAge) {
+                    $errors[] = "Minimum age required for {$discipline['title']} is {$minAge} years as on {$cutoffStr}.";
+                } elseif ($maxAge > 0 && $ageYears > $maxAge) {
+                    $errors[] = "Maximum age allowed for {$discipline['title']} is {$maxAge} years as on {$cutoffStr}.";
+                }
+            } catch (Throwable) {
+                $errors[] = 'Invalid Date of Birth format.';
+            }
+        }
+
         $requiredText = [
             'ename' => 'Full Name',
             'fname' => 'Father Name',

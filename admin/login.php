@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login &mdash; <?= e(INSTITUTE_NAME) ?></title>
+    <title>Admin Login &mdash; <?= e(portal_branding()['title']) ?></title>
     <link rel="stylesheet" href="../assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="../assets/css/bootstrap-icons.min.css">
     <link rel="stylesheet" href="../assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/../assets/css/custom.css') ?: 1 ?>">
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="d-flex align-items-center gap-3">
             <img src="../assets/img/indian-railways-logo.png" alt="ICF" class="icf-logo">
             <div>
-                <h1 class="h5 mb-0 fw-bold"><?= e(INSTITUTE_NAME) ?></h1>
+                <h1 class="h5 mb-0 fw-bold"><?= e(portal_branding()['title']) ?></h1>
                 <small class="opacity-75">Cultural Quota 2026-2027 &mdash; Admin Console</small>
             </div>
         </div>

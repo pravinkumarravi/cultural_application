@@ -12,11 +12,24 @@ final class ApplicationRepository
 
     public function generateRegistrationNo(): string
     {
+        $row = $this->pdo
+            ->query("SELECT app_no_prefix, app_no_padding, app_no_next_seq FROM application_settings WHERE setting_key = 'application_window' LIMIT 1")
+            ->fetch();
+
+        $prefix = (string) ($row['app_no_prefix'] ?? 'ICF-CUL-2027-');
+        $padding = max(2, min(8, (int) ($row['app_no_padding'] ?? 4)));
+        $seq = max(1, (int) ($row['app_no_next_seq'] ?? 1));
+
+        $checkStmt = $this->pdo->prepare('SELECT COUNT(*) FROM applications WHERE cultrno = :cultrno');
         do {
-            $cultrno = 'ICF-CUL-2027-' . str_pad((string) random_int(1000, 9999), 4, '0', STR_PAD_LEFT);
-            $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM applications WHERE cultrno = :cultrno');
-            $stmt->execute([':cultrno' => $cultrno]);
-        } while ((int) $stmt->fetchColumn() > 0);
+            $cultrno = $prefix . str_pad((string) $seq, $padding, '0', STR_PAD_LEFT);
+            $checkStmt->execute([':cultrno' => $cultrno]);
+            $exists = (int) $checkStmt->fetchColumn() > 0;
+            $seq++;
+        } while ($exists);
+
+        $this->pdo->prepare("UPDATE application_settings SET app_no_next_seq = :next_seq WHERE setting_key = 'application_window'")
+            ->execute([':next_seq' => $seq]);
 
         return $cultrno;
     }
@@ -34,8 +47,135 @@ final class ApplicationRepository
         return 500.00;
     }
 
+    public function getApplicationWindow(): array
+    {
+        $row = $this->pdo
+            ->query("SELECT * FROM application_settings WHERE setting_key = 'application_window' LIMIT 1")
+            ->fetch();
+
+        if (!$row) {
+            return [
+                'is_open' => true,
+                'status_label' => 'Open',
+                'open_at' => '',
+                'close_at' => '',
+                'closed_message' => 'Online applications are currently closed.',
+            ];
+        }
+
+        $now = time();
+        $openTs = strtotime((string) $row['open_at']);
+        $closeTs = strtotime((string) $row['close_at']);
+
+        $isOpen = ($openTs !== false && $closeTs !== false && $now >= $openTs && $now <= $closeTs);
+        if ($openTs !== false && $now < $openTs) {
+            $label = 'Not Yet Open';
+        } elseif ($closeTs !== false && $now > $closeTs) {
+            $label = 'Closed';
+        } else {
+            $label = 'Open';
+        }
+
+        return [
+            'is_open' => $isOpen,
+            'status_label' => $label,
+            'open_at' => (string) $row['open_at'],
+            'close_at' => (string) $row['close_at'],
+            'closed_message' => (string) ($row['closed_message'] ?: 'Online applications are currently closed.'),
+            'site_title' => (string) ($row['site_title'] ?? INSTITUTE_NAME),
+            'site_subtitle' => (string) ($row['site_subtitle'] ?? PORTAL_SUBTITLE),
+            'app_no_prefix' => (string) ($row['app_no_prefix'] ?? 'ICF-CUL-2027-'),
+            'app_no_padding' => (int) ($row['app_no_padding'] ?? 4),
+            'app_no_next_seq' => (int) ($row['app_no_next_seq'] ?? 1),
+            'updated_by' => (string) ($row['updated_by'] ?? ''),
+            'updated_at' => (string) ($row['updated_at'] ?? ''),
+        ];
+    }
+
+    public function updateApplicationSeries(string $prefix, int $padding, int $nextSeq, string $updatedBy): void
+    {
+        $prefix = clean_input($prefix);
+        if ($prefix === '') {
+            throw new InvalidArgumentException('Application Number Prefix cannot be empty.');
+        }
+        $padding = max(2, min(8, $padding));
+        $nextSeq = max(1, $nextSeq);
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE application_settings
+             SET app_no_prefix = :prefix,
+                 app_no_padding = :padding,
+                 app_no_next_seq = :next_seq,
+                 updated_by = :updated_by
+             WHERE setting_key = 'application_window'"
+        );
+        $stmt->execute([
+            ':prefix' => $prefix,
+            ':padding' => $padding,
+            ':next_seq' => $nextSeq,
+            ':updated_by' => clean_input($updatedBy),
+        ]);
+    }
+
+    public function updatePortalBranding(string $siteTitle, string $siteSubtitle, string $updatedBy): void
+    {
+        $title = clean_input($siteTitle);
+        $subtitle = clean_input($siteSubtitle);
+        if ($title === '' || $subtitle === '') {
+            throw new InvalidArgumentException('Portal Title and Subtitle cannot be empty.');
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE application_settings
+             SET site_title = :title,
+                 site_subtitle = :subtitle,
+                 updated_by = :updated_by
+             WHERE setting_key = 'application_window'"
+        );
+        $stmt->execute([
+            ':title' => $title,
+            ':subtitle' => $subtitle,
+            ':updated_by' => clean_input($updatedBy),
+        ]);
+    }
+
+    public function updateApplicationWindow(string $openAt, string $closeAt, string $closedMessage, string $updatedBy): void
+    {
+        $openTs = strtotime($openAt);
+        $closeTs = strtotime($closeAt);
+        if ($openTs === false || $closeTs === false) {
+            throw new InvalidArgumentException('Invalid opening or closing date/time format.');
+        }
+        if ($closeTs <= $openTs) {
+            throw new InvalidArgumentException('Closing date & time must be after Opening date & time.');
+        }
+
+        $openFormatted = date('Y-m-d H:i:s', $openTs);
+        $closeFormatted = date('Y-m-d H:i:s', $closeTs);
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE application_settings
+             SET open_at = :open_at,
+                 close_at = :close_at,
+                 closed_message = :closed_message,
+                 updated_by = :updated_by
+             WHERE setting_key = 'application_window'"
+        );
+        $stmt->execute([
+            ':open_at' => $openFormatted,
+            ':close_at' => $closeFormatted,
+            ':closed_message' => clean_input($closedMessage),
+            ':updated_by' => clean_input($updatedBy),
+        ]);
+    }
+
     public function create(array $data): string
     {
+        $window = $this->getApplicationWindow();
+        if (!$window['is_open']) {
+            throw new RuntimeException($window['closed_message']);
+        }
+
         $cultrno = $this->generateRegistrationNo();
         $fee = self::calculateFee($data);
 

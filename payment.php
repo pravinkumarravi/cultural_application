@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Gateway &mdash; <?= e(INSTITUTE_NAME) ?></title>
+    <title>Payment Gateway &mdash; <?= e(portal_branding()['title']) ?></title>
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap-icons.min.css">
     <link rel="stylesheet" href="assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/assets/css/custom.css') ?: 1 ?>">
@@ -66,8 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="d-flex align-items-center gap-3">
                 <img src="assets/img/indian-railways-logo.png" alt="Indian Railways / ICF Chennai Logo" class="icf-logo">
                 <div>
-                    <h1 class="h5 mb-1 fw-bold"><?= e(INSTITUTE_NAME) ?></h1>
-                    <p class="mb-0 small opacity-90"><em><?= e(PORTAL_SUBTITLE) ?></em></p>
+                    <h1 class="h5 mb-1 fw-bold"><?= e(portal_branding()['title']) ?></h1>
+                    <p class="mb-0 small opacity-90"><em><?= e(portal_branding()['subtitle']) ?></em></p>
                 </div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -176,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <footer class="bg-white border-top py-3 text-center small text-muted">
         <div class="container">
-            &copy; <?= date('Y') ?> <?= e(INSTITUTE_NAME) ?> &mdash; Designed and Developed by Personnel Branch, ICF
+            &copy; <?= date('Y') ?> <?= e(portal_branding()['title']) ?> &mdash; Designed and Developed by Personnel Branch, ICF
         </div>
     </footer>
     <script src="assets/js/bootstrap.bundle.min.js"></script>

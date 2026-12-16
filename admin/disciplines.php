@@ -38,12 +38,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $instrument = clean_input($_POST['instrument'] ?? '');
             $levelLabel = clean_input($_POST['level_label'] ?? 'Pay Level-2');
             $genderConstraint = clean_input($_POST['gender_constraint'] ?? 'M');
+            $minAge = (int) ($_POST['min_age'] ?? 18);
+            $maxAge = (int) ($_POST['max_age'] ?? 30);
+            $ageCutoffDate = clean_input($_POST['age_cutoff_date'] ?? '2026-07-01');
             $imagePath = clean_input($_POST['existing_image_path'] ?? '');
             $sortOrder = (int) ($_POST['sort_order'] ?? 0);
             $isActive = !empty($_POST['is_active']);
 
-            $normsRaw = (string) ($_POST['norms_text'] ?? '');
-            $norms = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $normsRaw) ?: [])));
+            if (isset($_POST['norms']) && is_array($_POST['norms'])) {
+                $norms = array_values(array_filter(array_map(static fn ($v): string => clean_input((string) $v), $_POST['norms'])));
+            } else {
+                $normsRaw = (string) ($_POST['norms_text'] ?? '');
+                $norms = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $normsRaw) ?: [])));
+            }
 
             // Optional image upload into assets/img/disciplines/
             if (isset($_FILES['image_upload']) && ($_FILES['image_upload']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
@@ -81,6 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'instrument' => $instrument,
                         'level_label' => $levelLabel,
                         'gender_constraint' => $genderConstraint,
+                        'min_age' => $minAge,
+                        'max_age' => $maxAge,
+                        'age_cutoff_date' => $ageCutoffDate,
                         'image_path' => $imagePath,
                         'norms' => $norms,
                         'sort_order' => $sortOrder,
@@ -179,6 +189,22 @@ require __DIR__ . '/_layout_top.php';
                                value="<?= (int) ($editItem['sort_order'] ?? 0) ?>">
                     </div>
 
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold required-star">Min Age</label>
+                        <input type="number" class="form-control form-control-sm" name="min_age" min="14" max="65" required
+                               value="<?= (int) ($editItem['min_age'] ?? 18) ?>">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Max Age</label>
+                        <input type="number" class="form-control form-control-sm" name="max_age" min="0" max="80"
+                               value="<?= (int) ($editItem['max_age'] ?? 30) ?>">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold required-star">Cutoff Date</label>
+                        <input type="date" class="form-control form-control-sm" name="age_cutoff_date" required
+                               value="<?= e($editItem['age_cutoff_date'] ?? '2026-07-01') ?>">
+                    </div>
+
                     <div class="col-12"
                          x-data="{
                              drag: false,
@@ -244,10 +270,25 @@ require __DIR__ . '/_layout_top.php';
                         <div class="invalid-feedback d-block" x-show="fileErr" x-text="fileErr"></div>
                     </div>
 
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold">Cultural Qualification Norms (1 per line)</label>
-                        <textarea class="form-control form-control-sm" name="norms_text" rows="3"
-                                  placeholder="Possessing Degree Certificate in ..."><?= e(implode("\n", $editItem['norms'] ?? [])) ?></textarea>
+                    <div class="col-12"
+                         x-data="{ norms: <?= e(json_encode(!empty($editItem['norms']) ? array_values($editItem['norms']) : [''])) ?> }">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-semibold mb-0">Cultural Qualification Norms</label>
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" @click="norms.push('')">
+                                <i class="bi bi-plus-lg"></i> Add Norm
+                            </button>
+                        </div>
+                        <template x-for="(norm, idx) in norms" :key="idx">
+                            <div class="input-group input-group-sm mb-2">
+                                <span class="input-group-text text-muted" x-text="(idx + 1)"></span>
+                                <input type="text" class="form-control" name="norms[]" x-model="norms[idx]"
+                                       placeholder="Possessing Degree/Diploma Certificate in ...">
+                                <button type="button" class="btn btn-outline-danger" title="Remove Norm"
+                                        @click="norms.length > 1 ? norms.splice(idx, 1) : (norms[0] = '')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </template>
                     </div>
 
                     <div class="col-12">
@@ -281,6 +322,7 @@ require __DIR__ . '/_layout_top.php';
                             <th>Image</th>
                             <th>Title / Code</th>
                             <th>Level</th>
+                            <th>Age Limit</th>
                             <th>Gender</th>
                             <th>Order</th>
                             <th>Status</th>
@@ -298,6 +340,10 @@ require __DIR__ . '/_layout_top.php';
                                     <div class="text-muted"><?= e($d['code']) ?></div>
                                 </td>
                                 <td><?= e($d['level_label']) ?></td>
+                                <td>
+                                    <?= (int) ($d['min_age'] ?? 18) ?>&ndash;<?= (int) ($d['max_age'] ?? 30) ?> yrs
+                                    <div class="text-muted" style="font-size: 0.7rem;">as on <?= e($d['age_cutoff_date'] ?? '2026-07-01') ?></div>
+                                </td>
                                 <td>
                                     <span class="badge bg-secondary"><?= e($d['gender_constraint']) ?></span>
                                 </td>

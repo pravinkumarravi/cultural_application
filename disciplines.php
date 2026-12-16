@@ -4,15 +4,21 @@ declare(strict_types=1);
 require_once __DIR__ . '/config/config.php';
 require_once __DIR__ . '/src/Database.php';
 require_once __DIR__ . '/src/Csrf.php';
+require_once __DIR__ . '/src/ApplicationRepository.php';
 require_once __DIR__ . '/src/DisciplineRepository.php';
 
 start_secure_session();
 
 $disciplines = [];
+$appWindow = ['is_open' => true, 'status_label' => 'Open', 'closed_message' => ''];
 $dbError = '';
 try {
-    $repo = new DisciplineRepository(Database::getConnection());
-    $disciplines = $repo->getActive();
+    $pdo = Database::getConnection();
+    $appWindow = (new ApplicationRepository($pdo))->getApplicationWindow();
+    if ($appWindow['is_open']) {
+        $repo = new DisciplineRepository($pdo);
+        $disciplines = $repo->getActive();
+    }
 } catch (Throwable $e) {
     $dbError = 'Unable to load disciplines from database.';
 }
@@ -22,7 +28,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Select Discipline &mdash; <?= e(INSTITUTE_NAME) ?></title>
+    <title>Select Discipline &mdash; <?= e(portal_branding()['title']) ?></title>
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap-icons.min.css">
     <link rel="stylesheet" href="assets/css/custom.css?v=<?= @filemtime(__DIR__ . '/assets/css/custom.css') ?: 1 ?>">
@@ -33,8 +39,8 @@ try {
             <div class="d-flex align-items-center gap-3">
                 <img src="assets/img/indian-railways-logo.png" alt="Indian Railways / ICF Chennai Logo" class="icf-logo">
                 <div>
-                    <h1 class="h5 mb-1 fw-bold"><?= e(INSTITUTE_NAME) ?></h1>
-                    <p class="mb-0 small opacity-90"><em><?= e(PORTAL_SUBTITLE) ?></em></p>
+                    <h1 class="h5 mb-1 fw-bold"><?= e(portal_branding()['title']) ?></h1>
+                    <p class="mb-0 small opacity-90"><em><?= e(portal_branding()['subtitle']) ?></em></p>
                 </div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -54,6 +60,11 @@ try {
 
         <?php if ($dbError !== ''): ?>
             <div class="alert alert-danger text-center"><?= e($dbError) ?></div>
+        <?php elseif (!$appWindow['is_open']): ?>
+            <div class="alert alert-danger text-center">
+                <strong><?= e($appWindow['status_label'] === 'Not Yet Open' ? 'Applications Not Yet Open' : 'Applications Closed') ?></strong>
+                <div class="mt-1"><?= e($appWindow['closed_message']) ?></div>
+            </div>
         <?php elseif (empty($disciplines)): ?>
             <div class="alert alert-warning text-center">No active disciplines are currently open for application.</div>
         <?php else: ?>
@@ -97,7 +108,7 @@ try {
 
     <footer class="bg-white border-top py-3 text-center small text-muted">
         <div class="container">
-            &copy; <?= date('Y') ?> <?= e(INSTITUTE_NAME) ?> &mdash; Designed and Developed by Personnel Branch, ICF
+            &copy; <?= date('Y') ?> <?= e(portal_branding()['title']) ?> &mdash; Designed and Developed by Personnel Branch, ICF
         </div>
     </footer>
     <script src="assets/js/bootstrap.bundle.min.js"></script>

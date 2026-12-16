@@ -117,8 +117,8 @@ require __DIR__ . '/_layout_top.php';
     <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-3">
         <img src="../assets/img/indian-railways-logo.png" alt="ICF Logo" class="print-logo">
         <div class="text-center">
-            <div class="fw-bold fs-6"><?= e(INSTITUTE_NAME) ?></div>
-            <div class="small fw-semibold text-navy"><?= e(PORTAL_SUBTITLE) ?></div>
+            <div class="fw-bold fs-6"><?= e(portal_branding()['title']) ?></div>
+            <div class="small fw-semibold text-navy"><?= e(portal_branding()['subtitle']) ?></div>
             <div class="small">Registration No: <strong><?= e($application['cultrno']) ?></strong> | Discipline: <strong><?= e($application['post_applied_for']) ?></strong></div>
         </div>
         <img src="../assets/img/emb.png" alt="Emblem" class="print-logo">

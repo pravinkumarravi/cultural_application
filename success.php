@@ -41,8 +41,8 @@ $latestPayment = $payRepo->latestForApplication($cultrno);
             <div class="d-flex align-items-center gap-3">
                 <img src="assets/img/indian-railways-logo.png" alt="Indian Railways / ICF Chennai Logo" class="icf-logo">
                 <div>
-                    <h1 class="h5 mb-1 fw-bold"><?= e(INSTITUTE_NAME) ?></h1>
-                    <p class="mb-0 small opacity-90"><em><?= e(PORTAL_SUBTITLE) ?></em></p>
+                    <h1 class="h5 mb-1 fw-bold"><?= e(portal_branding()['title']) ?></h1>
+                    <p class="mb-0 small opacity-90"><em><?= e(portal_branding()['subtitle']) ?></em></p>
                 </div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -71,8 +71,8 @@ $latestPayment = $payRepo->latestForApplication($cultrno);
             <div class="d-flex align-items-center justify-content-between border-bottom pb-2 mb-3">
                 <img src="assets/img/indian-railways-logo.png" alt="ICF Logo" class="print-logo">
                 <div class="text-center">
-                    <div class="fw-bold fs-6"><?= e(INSTITUTE_NAME) ?></div>
-                    <div class="small fw-semibold text-navy"><?= e(PORTAL_SUBTITLE) ?></div>
+                    <div class="fw-bold fs-6"><?= e(portal_branding()['title']) ?></div>
+                    <div class="small fw-semibold text-navy"><?= e(portal_branding()['subtitle']) ?></div>
                     <div class="small">Registration No: <strong><?= e($application['cultrno']) ?></strong> | Discipline: <strong><?= e($application['post_applied_for']) ?></strong></div>
                 </div>
                 <img src="assets/img/emb.png" alt="Emblem" class="print-logo">
@@ -224,7 +224,7 @@ $latestPayment = $payRepo->latestForApplication($cultrno);
 
     <footer class="bg-white border-top py-3 text-center small text-muted no-print">
         <div class="container">
-            &copy; <?= date('Y') ?> <?= e(INSTITUTE_NAME) ?> &mdash; Designed and Developed by Personnel Branch, ICF
+            &copy; <?= date('Y') ?> <?= e(portal_branding()['title']) ?> &mdash; Designed and Developed by Personnel Branch, ICF
         </div>
     </footer>
     <script src="assets/js/bootstrap.bundle.min.js"></script>

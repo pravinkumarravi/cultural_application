@@ -450,7 +450,29 @@ document.addEventListener('alpine:init', () => {
                 if (!this.form.post_applied_for) errs.post_applied_for = 'Please select a discipline.';
                 if (!this.form.ename.trim()) errs.ename = 'Full Name is required.';
                 if (!this.form.fname.trim()) errs.fname = 'Father Name is required.';
-                if (!this.form.dob) errs.dob = 'Date of Birth is required.';
+                if (!this.form.dob) {
+                    errs.dob = 'Date of Birth is required.';
+                } else if (config.selectedDiscipline) {
+                    const minAge = parseInt(config.selectedDiscipline.min_age || 18, 10);
+                    const maxAge = parseInt(config.selectedDiscipline.max_age || 0, 10);
+                    const cutoffStr = config.selectedDiscipline.age_cutoff_date || config.todayDate;
+                    const dobDate = new Date(this.form.dob + 'T00:00:00');
+                    const cutoffDate = new Date(cutoffStr + 'T00:00:00');
+                    if (isNaN(dobDate.getTime()) || dobDate > cutoffDate) {
+                        errs.dob = `Date of Birth cannot be after ${cutoffStr}.`;
+                    } else {
+                        let age = cutoffDate.getFullYear() - dobDate.getFullYear();
+                        const m = cutoffDate.getMonth() - dobDate.getMonth();
+                        if (m < 0 || (m === 0 && cutoffDate.getDate() < dobDate.getDate())) {
+                            age--;
+                        }
+                        if (age < minAge) {
+                            errs.dob = `Minimum age required is ${minAge} years as on ${cutoffStr}.`;
+                        } else if (maxAge > 0 && age > maxAge) {
+                            errs.dob = `Maximum age allowed is ${maxAge} years as on ${cutoffStr}.`;
+                        }
+                    }
+                }
 
                 const selectLabels = {
                     nationality: 'Select Nationality.',

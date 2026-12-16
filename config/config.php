@@ -46,3 +46,39 @@ function clean_input(?string $value): string
 {
     return trim((string) ($value ?? ''));
 }
+
+/**
+ * @return array{title: string, subtitle: string}
+ */
+function portal_branding(): array
+{
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+
+    $cached = [
+        'title' => INSTITUTE_NAME,
+        'subtitle' => PORTAL_SUBTITLE,
+    ];
+
+    if (class_exists('Database', false)) {
+        try {
+            $row = Database::getConnection()
+                ->query("SELECT site_title, site_subtitle FROM application_settings WHERE setting_key = 'application_window' LIMIT 1")
+                ->fetch();
+            if ($row) {
+                if (!empty($row['site_title'])) {
+                    $cached['title'] = (string) $row['site_title'];
+                }
+                if (!empty($row['site_subtitle'])) {
+                    $cached['subtitle'] = (string) $row['site_subtitle'];
+                }
+            }
+        } catch (Throwable) {
+            // Fallback to constants
+        }
+    }
+
+    return $cached;
+}
