@@ -1,0 +1,12 @@
+/uploads/*
+!/uploads/.htaccess
+!/uploads/index.php
+
+/logs/*
+!/logs/.htaccess
+!/logs/index.php
+
+/database/*.sqlite
+0.26.0
+.DS_Store
+Thumbs.db
